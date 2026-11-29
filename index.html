@@ -2273,6 +2273,7 @@
             url: url,
             cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
             cMapPacked: true,
+            httpHeaders: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache' }
           });
           const pdf = await loadingTask.promise;
           currentPdfDoc = pdf;
@@ -3271,7 +3272,7 @@ Chennai & Ranipet, Tamil Nadu`;
     // Register Service Worker for Mobile PWA with cache invalidation
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js?v=14').then((reg) => {
+        navigator.serviceWorker.register('/sw.js?v=15').then((reg) => {
           reg.update();
         }).catch((err) => {
           console.log('Service Worker skipped:', err);

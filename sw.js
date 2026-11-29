@@ -1,5 +1,5 @@
-// CustomerVault Resilient Service Worker v14
-const CACHE_NAME = 'customervault-v14';
+// CustomerVault Resilient Service Worker v15
+const CACHE_NAME = 'customervault-v15';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
