@@ -288,6 +288,7 @@ def build_single_client_4page_dossier(c_data, st, matches):
     bonus_2_shares = st['shares_pre_2023']
     bonus_3_add = st['bonus_2023']
     unclaimed_div = st.get('total_unclaimed_div', 6692.0)
+    fee_pct = 15 if cid == 10 else (8 if (current_shares >= 10000 or cid == 114) else 14)
 
     doc = SimpleDocTemplate(
         out_pdf,
@@ -497,8 +498,8 @@ def build_single_client_4page_dossier(c_data, st, matches):
 
     mandate_data = [
         [
-            Paragraph("<b>1. SUCCESS MANDATE (8% / Rs. 0 ADVANCE)</b><br/>"
-                      "No retainers, no advance fee. Client rate capped at 8% success fee, strictly payable only AFTER shares &amp; money are credited into your personal account.",
+            Paragraph(f"<b>1. SUCCESS MANDATE ({fee_pct}% / Rs. 0 ADVANCE)</b><br/>"
+                      f"No retainers, no advance fee. Client rate capped at {fee_pct}% success fee, strictly payable only AFTER shares &amp; money are credited into your personal account.",
                       card_body_style),
             Paragraph("<b>2. DIRECT DEMAT &amp; BANK SETTLEMENT</b><br/>"
                       "The consultant never touches shareholder funds. All shares &amp; dividends are disbursed directly by the IEPF Authority into your verified Demat &amp; bank accounts.",

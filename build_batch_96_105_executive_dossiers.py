@@ -446,7 +446,7 @@ def run():
             "earliest_date": date_str,
             "primary_page": primary_page,
             "card_path": card_p,
-            "fee_pct": 8
+            "fee_pct": 15 if cid == 10 else (8 if (shares >= 10000 or cid == 114) else 14)
         }
 
         clean_name = clean_client_filename(cname)

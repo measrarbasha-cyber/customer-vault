@@ -449,7 +449,8 @@ def generate_pdf2_agreement(c_data, output_path):
     story.append(Paragraph('<b>OPERATIVE TERMS &amp; STATUTORY COVENANTS:</b>', sec_head))
     story.append(Paragraph(f'1. <b>COMPREHENSIVE SCOPE &amp; NO PARTIAL RECOVERY UNDERTAKING:</b> The Consultant shall turnkey manage the entire recovery of <b>all {exact_shares:,} equity shares and Rs. {c_data["unclaimed_dividends_inr"]:,.2f} accrued dividends</b> without splitting or partial omission. Services comprise: (a) forensic reconciliation; (b) SEBI transmission &amp; KYC regularization (Forms ISR-1, 2, 3, 4); (c) digital MCA e-Form IEPF-5 filing and official SRN generation; (d) physical liaison with Registrar Bigshare Services (Mumbai) for Entitlement Verification; (e) coordination with Astral Limited\'s Nodal Officer for Company Verification Report (CVR) issuance.', bullet))
     story.append(Paragraph('2. <b>Rs. 0 ADVANCE &amp; ZERO FINANCIAL RISK TO CLIENT:</b> The Client shall pay Rs. 0 (Zero) retainer, out-of-pocket advance, or processing cost. All legal drafting, notary &amp; non-judicial indemnity bond logistics, out-of-pocket liaison expenses in Mumbai, and MCA portal charges shall be entirely financed by the Consultant upfront.', bullet))
-    story.append(Paragraph(f'3. <b>FIXED {fee_pct}% CONTINGENT SUCCESS COMMISSION:</b> The Client legally agrees that upon successful sanction by the IEPF Authority and direct realization of the assets into the Client\'s Demat/bank account, the remuneration payable to the Consultant is strictly <b>{fee_pct}% ({("Fifteen" if fee_pct == 15 else "Eight")} Percent)</b> of the prevailing market valuation of the credited equity shares (NSE closing rate on date of Demat credit) plus credited cash dividends. This rate is uniform and non-negotiable.', bullet))
+    fee_words = "Fifteen" if fee_pct == 15 else ("Fourteen" if fee_pct == 14 else "Eight")
+    story.append(Paragraph(f'3. <b>FIXED {fee_pct}% CONTINGENT SUCCESS COMMISSION:</b> The Client legally agrees that upon successful sanction by the IEPF Authority and direct realization of the assets into the Client\'s Demat/bank account, the remuneration payable to the Consultant is strictly <b>{fee_pct}% ({fee_words} Percent)</b> of the prevailing market valuation of the credited equity shares (NSE closing rate on date of Demat credit) plus credited cash dividends. This rate is uniform and non-negotiable.', bullet))
 
     # PAGE BREAK TO MAKE IT EXACTLY 2 PERFECT PAGES
     story.append(PageBreak())
@@ -879,7 +880,8 @@ def run_batch():
             merged['unclaimed_dividends_inr'] = 68123.51
             merged['status'] = 'Transferred'
 
-        fee_pct = 15 if cid == 10 else 8
+        cur_shares_val = merged.get('current_shares', 0)
+        fee_pct = 15 if cid == 10 else (8 if (cur_shares_val >= 10000 or cid == 114) else 14)
         merged['fee_pct'] = fee_pct
         merged['ref_code'] = f"IEPF/AST/2026/DOS-{cid:03d}"
 
@@ -892,11 +894,12 @@ def run_batch():
         p2_file = f"IEPF_Service_Agreement_{clean_name}_{fee_pct}Percent.pdf"
         p5_file = c.get('pdf5_path') or f"{clean_name}_Statutory_Share_Certificate_Trust_Dossier.pdf"
 
-        # Output paths
+        # Output paths (keep existing 4-page PDF 1 if already built; build_all_106_dossiers_4pages.py builds PDF 1)
         p1_upload = os.path.join(upload_dir, p1_file)
-        p1_brain = os.path.join(artifact_dir, p1_file)
-        generate_pdf1_dossier(merged, p1_upload)
-        shutil.copyfile(p1_upload, p1_brain)
+        if not os.path.exists(p1_upload):
+            p1_brain = os.path.join(artifact_dir, p1_file)
+            generate_pdf1_dossier(merged, p1_upload)
+            shutil.copyfile(p1_upload, p1_brain)
 
         p2_upload = os.path.join(upload_dir, p2_file)
         p2_brain = os.path.join(artifact_dir, p2_file)

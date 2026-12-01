@@ -545,7 +545,7 @@ def run_batch():
             "earliest_date": earliest_date,
             "primary_page": primary_page,
             "card_path": card_p,
-            "fee_pct": 15 if cid == 10 else 8
+            "fee_pct": 15 if cid == 10 else (8 if (shares >= 10000 or cid == 114) else 14)
         }
 
         # Filename
