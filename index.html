@@ -157,31 +157,53 @@
       </div>
     </section>
 
-    <!-- SEARCH BAR (Auto-focused, type to view) -->
+    <!-- SEARCH BAR + VAULT ID QUICK-JUMP -->
     <section class="no-print mb-4 sm:mb-6">
-      <div class="relative max-w-3xl mx-auto">
-        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-          <svg class="h-5 w-5 sm:h-6 sm:w-6 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-        </div>
-        <input 
-          type="text" 
-          id="searchInput" 
-          autofocus
-          placeholder="Type customer name to view details... (or Folio ID)"
-          class="w-full pl-11 sm:pl-12 pr-20 sm:pr-24 py-3 sm:py-3.5 text-base sm:text-lg bg-white border-2 border-indigo-200 rounded-2xl shadow-lg shadow-indigo-50/50 focus:border-indigo-600 focus:outline-none focus:ring-4 focus:ring-indigo-100 transition"
-          oninput="handleSearchInput()"
-        >
-        <div class="absolute inset-y-0 right-0 pr-3 flex items-center space-x-1">
-          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden p-1.5 text-slate-400 hover:text-slate-600 rounded-md">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+      <div class="max-w-4xl mx-auto flex flex-col sm:flex-row gap-2.5 sm:gap-3">
+        <div class="relative flex-1">
+          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+            <svg class="h-5 w-5 sm:h-6 sm:w-6 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
+          </div>
+          <input 
+            type="text" 
+            id="searchInput" 
+            autofocus
+            placeholder="Search by Name, Folio ID, or Vault ID (e.g. 116)..."
+            class="w-full pl-11 sm:pl-12 pr-20 sm:pr-24 py-3 sm:py-3.5 text-base sm:text-lg bg-white border-2 border-indigo-200 rounded-2xl shadow-lg shadow-indigo-50/50 focus:border-indigo-600 focus:outline-none focus:ring-4 focus:ring-indigo-100 transition"
+            oninput="handleSearchInput()"
+          >
+          <div class="absolute inset-y-0 right-0 pr-3 flex items-center space-x-1">
+            <button id="clearSearchBtn" onclick="clearSearch()" class="hidden p-1.5 text-slate-400 hover:text-slate-600 rounded-md">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+            <span class="hidden md:inline-block px-2 py-0.5 text-xs font-semibold text-slate-400 bg-slate-100 border border-slate-200 rounded-md">
+              / search
+            </span>
+          </div>
+        </div>
+
+        <!-- Direct Vault ID Lookup -->
+        <div class="flex items-center bg-white border-2 border-teal-200 rounded-2xl shadow-lg shadow-teal-50/40 px-3 py-2 sm:py-0 focus-within:border-teal-600 focus-within:ring-4 focus-within:ring-teal-100 transition shrink-0">
+          <span class="text-xs font-extrabold text-teal-700 uppercase tracking-wider mr-2 select-none">Vault ID #</span>
+          <input
+            type="text"
+            inputmode="numeric"
+            id="vaultIdInput"
+            placeholder="e.g. 116"
+            class="w-24 sm:w-24 text-sm sm:text-base font-mono font-bold text-slate-900 focus:outline-none bg-transparent"
+            onkeydown="if (event.key === 'Enter') { event.preventDefault(); jumpToVaultId(); }"
+          >
+          <button
+            type="button"
+            onclick="jumpToVaultId()"
+            class="ml-2 px-3 py-1.5 text-xs sm:text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl transition shadow-xs cursor-pointer active:scale-95"
+          >
+            View
           </button>
-          <span class="hidden md:inline-block px-2 py-0.5 text-xs font-semibold text-slate-400 bg-slate-100 border border-slate-200 rounded-md">
-            / search
-          </span>
         </div>
       </div>
     </section>
@@ -268,6 +290,9 @@
                 </button>
                 <h2 id="profileName" class="text-xl sm:text-2xl font-bold leading-tight text-white">Customer Name</h2>
                 <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-1.5">
+                  <span id="profileVaultIdBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-teal-500/25 text-teal-200 border border-teal-400/40 font-mono">
+                    VAULT ID #--
+                  </span>
                   <span id="profileFolioBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 font-mono">
                     FOL-00000
                   </span>
@@ -1410,7 +1435,9 @@
 
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
+        const cleanIdQ = q.replace(/^#/, '').replace(/^vid-/, '');
         filtered = filtered.filter(c => 
+          String(c.id) === cleanIdQ ||
           (c.name || '').toLowerCase().includes(q) ||
           (c.folio_id || '').toLowerCase().includes(q) ||
           (c.est_folio || '').toLowerCase().includes(q) ||
@@ -1432,6 +1459,16 @@
       safeSetText('searchIndicator', q ? `Searching in ${tabLabel}: "${q}"` : tabLabel);
 
       renderCustomerList(filtered, q);
+
+      // If user typed an exact numeric Vault ID (e.g. "116" or "#116"), jump straight to that profile
+      const cleanIdQ = q.toLowerCase().replace(/^#/, '').replace(/^vid-/, '');
+      if (/^\d+$/.test(cleanIdQ)) {
+        const exactById = filtered.find(c => String(c.id) === cleanIdQ);
+        if (exactById) {
+          selectCustomer(exactById.id, false);
+          return;
+        }
+      }
 
       // ALWAYS KEEP ACTIVE CUSTOMER PROFILE OPEN: Do not kick user off or switch away
       if (selectedCustomerId) {
@@ -1732,10 +1769,13 @@
                 ${initials}
               </div>
               <div class="flex-1 min-w-0">
-                <div class="flex items-center justify-between">
-                  <h4 class="font-bold text-sm text-slate-900 truncate ${isSelected ? 'text-indigo-950 font-extrabold' : ''}">
-                    ${highlightMatch(cust.name, query)}
-                  </h4>
+                <div class="flex items-center justify-between gap-1.5">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-[10px] font-mono font-extrabold text-teal-800 bg-teal-50 border border-teal-200 px-1.5 py-0.5 rounded shrink-0">#${cust.id}</span>
+                    <h4 class="font-bold text-sm text-slate-900 truncate ${isSelected ? 'text-indigo-950 font-extrabold' : ''}">
+                      ${highlightMatch(cust.name, query)}
+                    </h4>
+                  </div>
                   ${cust.folio_id ? `<span class="text-[10px] sm:text-[11px] font-mono font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 rounded shrink-0 ml-1.5">${cust.folio_id}</span>` : ''}
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 mt-1">
@@ -1817,6 +1857,7 @@
       }
       
       safeSetText('profileName', cust.name);
+      safeSetText('profileVaultIdBadge', `VAULT ID #${cust.id}`);
       
       const fBadge = document.getElementById('profileFolioBadge');
       if (fBadge) {
@@ -2992,6 +3033,54 @@ Chennai & Ranipet, Tamil Nadu`;
       document.getElementById('clearSearchBtn').classList.add('hidden');
       input.focus();
       loadCustomers();
+    }
+
+    async function jumpToVaultId() {
+      const raw = (document.getElementById('vaultIdInput')?.value || '').trim();
+      const cleaned = raw.replace(/^#/, '').replace(/^vid-/i, '');
+      const targetId = parseInt(cleaned, 10);
+      if (!targetId || isNaN(targetId)) {
+        showToast('Enter a valid numeric Vault ID (e.g. 116)', 'error');
+        return;
+      }
+
+      let found = customers.find(c => Number(c.id) === targetId);
+      if (!found) {
+        try {
+          const res = await fetch(`${API_BASE}/customers/${targetId}`);
+          if (res.ok) {
+            found = await res.json();
+            if (found && !customers.some(c => Number(c.id) === Number(found.id))) {
+              customers.push(found);
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (!found) {
+        showToast(`No client found with Vault ID #${targetId}`, 'error');
+        return;
+      }
+
+      // Ensure visible in current tab (switch to All if needed)
+      if (currentTab !== 'All' && (found.status || 'Pending') !== currentTab) {
+        if (typeof switchTab === 'function') {
+          switchTab('All');
+        } else {
+          currentTab = 'All';
+        }
+      }
+
+      // Clear search filter if it would hide the target
+      const searchEl = document.getElementById('searchInput');
+      if (searchEl && searchEl.value.trim()) {
+        searchEl.value = '';
+        const clearBtn = document.getElementById('clearSearchBtn');
+        if (clearBtn) clearBtn.classList.add('hidden');
+      }
+
+      selectCustomer(found.id, true);
+      showToast(`Opened Vault ID #${found.id}: ${found.name}`, 'success');
     }
 
     // Convert file to Base64

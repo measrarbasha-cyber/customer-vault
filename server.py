@@ -429,12 +429,23 @@ def save_uploaded_file(prefix, file_obj):
 class CustomerHandler(BaseHTTPRequestHandler):
     current_port = 5000
 
+    def _get_allowed_origin(self):
+        origin = self.headers.get("Origin", "").strip()
+        raw = os.environ.get("ALLOWED_ORIGINS", "https://customer-vault.onrender.com,http://localhost:5000,http://127.0.0.1:5000")
+        allowed = [o.strip() for o in raw.split(",") if o.strip()]
+        if origin and origin in allowed:
+            return origin
+        return allowed[0] if allowed else "http://localhost:5000"
+
     def _set_headers(self, status=200, content_type="application/json"):
         self.send_response(status)
         self.send_header("Content-Type", f"{content_type}; charset=utf-8")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Origin", self._get_allowed_origin())
+        self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
         self.end_headers()
 
     def do_OPTIONS(self):
@@ -633,9 +644,12 @@ class CustomerHandler(BaseHTTPRequestHandler):
                 params.append(status_filter)
                 
             if search_query:
+                clean_id_q = search_query.lstrip("#")
+                if clean_id_q.lower().startswith("vid-"):
+                    clean_id_q = clean_id_q[4:]
                 term = f"%{search_query}%"
-                where_clauses.append("(name LIKE ? OR folio_id LIKE ? OR est_folio LIKE ? OR my_est_value LIKE ? OR contact_info LIKE ? OR address LIKE ?)")
-                params.extend([term, term, term, term, term, term])
+                where_clauses.append("(CAST(id AS TEXT) = ? OR name LIKE ? OR folio_id LIKE ? OR est_folio LIKE ? OR my_est_value LIKE ? OR contact_info LIKE ? OR address LIKE ?)")
+                params.extend([clean_id_q, term, term, term, term, term, term])
                 
             where_sql = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
             
@@ -644,10 +658,10 @@ class CustomerHandler(BaseHTTPRequestHandler):
                     SELECT * FROM customers 
                     {where_sql}
                     ORDER BY 
-                        CASE WHEN name LIKE ? THEN 0 WHEN folio_id LIKE ? THEN 1 ELSE 2 END,
+                        CASE WHEN CAST(id AS TEXT) = ? THEN 0 WHEN name LIKE ? THEN 1 WHEN folio_id LIKE ? THEN 2 ELSE 3 END,
                         name ASC
                 """
-                params.extend([f"{search_query}%", f"{search_query}%"])
+                params.extend([clean_id_q, f"{search_query}%", f"{search_query}%"])
             else:
                 sql = f"SELECT * FROM customers {where_sql} ORDER BY name ASC"
                 
