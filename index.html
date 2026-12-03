@@ -3047,7 +3047,7 @@ Chennai & Ranipet, Tamil Nadu`;
       let found = customers.find(c => Number(c.id) === targetId);
       if (!found) {
         try {
-          const res = await fetch(`${API_BASE}/customers/${targetId}`);
+          const res = await fetch(`/api/customers/${targetId}`);
           if (res.ok) {
             found = await res.json();
             if (found && !customers.some(c => Number(c.id) === Number(found.id))) {
