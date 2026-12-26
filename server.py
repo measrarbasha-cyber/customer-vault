@@ -54,6 +54,38 @@ if not os.path.exists(PERSISTENT_DB) and os.path.exists(DEFAULT_DB):
     except Exception as e:
         print(f"Notice: Could not seed persistent DB: {e}")
 
+# Auto-merge any new records from DEFAULT_DB into PERSISTENT_DB on startup
+# so Render redeploys/restarts never lose newly committed clients.
+if os.path.exists(PERSISTENT_DB) and os.path.exists(DEFAULT_DB) and os.path.abspath(PERSISTENT_DB) != os.path.abspath(DEFAULT_DB):
+    try:
+        _src = sqlite3.connect(DEFAULT_DB)
+        _dst = sqlite3.connect(PERSISTENT_DB)
+        _src_cols = [c[1] for c in _src.execute("PRAGMA table_info(customers)").fetchall()]
+        _dst_cols = [c[1] for c in _dst.execute("PRAGMA table_info(customers)").fetchall()]
+        _common = [c for c in _src_cols if c in _dst_cols]
+        if _common:
+            _existing_ids = {r[0] for r in _dst.execute("SELECT id FROM customers").fetchall()}
+            _existing_folios = {(r[0] or "").strip().upper() for r in _dst.execute("SELECT folio_id FROM customers").fetchall() if r[0]}
+            _col_sql = ", ".join(_common)
+            _ph_sql = ", ".join(["?"] * len(_common))
+            _id_idx = _common.index("id") if "id" in _common else -1
+            _fol_idx = _common.index("folio_id") if "folio_id" in _common else -1
+            _added = 0
+            for _row in _src.execute(f"SELECT {_col_sql} FROM customers").fetchall():
+                _rid = _row[_id_idx] if _id_idx >= 0 else None
+                _rfol = (_row[_fol_idx] or "").strip().upper() if _fol_idx >= 0 else ""
+                if (_rid is not None and _rid in _existing_ids) or (_rfol and _rfol in _existing_folios):
+                    continue
+                _dst.execute(f"INSERT OR IGNORE INTO customers ({_col_sql}) VALUES ({_ph_sql})", _row)
+                _added += 1
+            if _added:
+                _dst.commit()
+                print(f"Auto-merged {_added} new customer records from repo DB into persistent DB.")
+        _src.close()
+        _dst.close()
+    except Exception as _e:
+        print(f"Notice: Could not auto-merge repo DB into persistent DB: {_e}")
+
 DB_PATH = PERSISTENT_DB if os.path.exists(PERSISTENT_DB) else DEFAULT_DB
 STATIC_DIR = BASE_DIR
 
