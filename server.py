@@ -81,6 +81,19 @@ if os.path.exists(PERSISTENT_DB) and os.path.exists(DEFAULT_DB) and os.path.absp
             if _added:
                 _dst.commit()
                 print(f"Auto-merged {_added} new customer records from repo DB into persistent DB.")
+        # Normalize any Windows full paths in pdf*_path to bare basenames so Linux/Render serves every PDF
+        _fixed_paths = 0
+        for _col in ["pdf1_path", "pdf2_path", "pdf3_path", "pdf4_path", "pdf5_path", "pdf6_path"]:
+            if _col in _dst_cols:
+                for _id, _val in _dst.execute(f"SELECT id, {_col} FROM customers WHERE {_col} LIKE '%\\\\%' OR {_col} LIKE '%/%'").fetchall():
+                    if _val:
+                        _base = _val.replace("\\", "/").rsplit("/", 1)[-1]
+                        if _base and _base != _val:
+                            _dst.execute(f"UPDATE customers SET {_col} = ? WHERE id = ?", (_base, _id))
+                            _fixed_paths += 1
+        if _fixed_paths:
+            _dst.commit()
+            print(f"Normalized {_fixed_paths} PDF path entries to basenames.")
         _src.close()
         _dst.close()
     except Exception as _e:
